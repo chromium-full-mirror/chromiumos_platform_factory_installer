@@ -21,12 +21,13 @@ fi
 # We can switch back to only su if either of these bugs get fixed:
 # https://bugs.debian.org/663200
 # https://bugs.busybox.net/9231
+FILTER="LC_ALL=C tr -cd '\t\n -~'"
 if sudo -h >/dev/null 2>&1; then
   set -x
   exec sudo -u nobody -s /bin/sh \
-    -c "EDITOR=/bin/false SHELL=/bin/false busybox less"
+    -c "${FILTER} | EDITOR=/bin/false SHELL=/bin/false busybox less"
 else
   set -x
   exec su -s /bin/sh \
-    -c "EDITOR=/bin/false SHELL=/bin/false busybox less" - nobody
+    -c "${FILTER} | EDITOR=/bin/false SHELL=/bin/false busybox less" - nobody
 fi
