@@ -11,20 +11,26 @@ DESCRIPTION_FILE=/mnt/stateful_partition/dev_image/etc/description
 
 # Returns the key for "key=value" format string.
 getLSBKey() {
+  local filtered_input
+  filtered_input="$(printf '%s\n' "$1" | LC_ALL=C tr -cd ' -~')"
+
   local key=""
-  if echo "$1" | grep -qE '.+=.*'; then
-    key="$(echo "$1" | cut -d = -f 1)"
+  if printf '%s\n' "${filtered_input}" | grep -qE '.+=.*'; then
+    key="$(printf '%s\n' "${filtered_input}" | cut -d = -f 1)"
   fi
-  echo "${key}"
+  printf '%s\n' "${key}"
 }
 
 # Returns the value for "key=value" format string.
 getLSBValue() {
+  local filtered_input
+  filtered_input="$(printf '%s\n' "$1" | LC_ALL=C tr -cd ' -~')"
+
   local value=""
-  if echo "$1" | grep -qE '.+=.*'; then
-    value="$(echo "$1" | cut -d = -f 2-)"
+  if printf '%s\n' "${filtered_input}" | grep -qE '.+=.*'; then
+    value="$(printf '%s\n' "${filtered_input}" | cut -d = -f 2-)"
   fi
-  echo "${value}"
+  printf '%s\n' "${value}"
 }
 
 # Returns the value for a given key in lsb-factory file.
@@ -43,7 +49,7 @@ findLSBValue() {
     value="$(getLSBValue "$(grep "^${key}" "${LSB_RELEASE_FILE}" | tail -1)")"
   fi
 
-  echo "${value}"
+  printf '%s\n' "${value}"
 }
 
 # Bring up network
