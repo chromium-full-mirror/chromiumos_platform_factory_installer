@@ -864,8 +864,7 @@ factory_install_cros_payload() {
       dlc_gz_file="$(jq -r \
                     '."release_image"."dlc_factory_cache"' "${json_url}")"
       dlc_gz_file="$(dirname "${json_url}")/${dlc_gz_file}"
-      dlc_gz_size="$(du -B1 "${dlc_gz_file}" | \
-                    awk '{ size=$1 } END { print size }')"
+      dlc_gz_size="$(stat -c %s -- "${dlc_gz_file}" 2>/dev/null || echo 0)"
     else
       dlc_gz_file="$(curl "${json_url}" | \
                     jq -r '."release_image"."dlc_factory_cache"')"
@@ -882,6 +881,8 @@ factory_install_cros_payload() {
       dlc_gz_size="$(curl -sI "${dlc_gz_file}" | grep -i Content-Length \
                     | awk '{ print $2 }' | tr -d '[:space:]')"
     fi
+    # Make sure the DLC size is a decimal number.
+    [[ "${dlc_gz_size}" =~ ^(0|[1-9][0-9]*)$ ]] || dlc_gz_size=0
     # tmpfs mounts on /
     cur_tmpfs_size="$(df -B1 / | awk '(NR>1) { size=$2 } END { print size }')"
     # The size of the compressed and decompressed DLC images are similar.
@@ -1141,9 +1142,9 @@ print_device_info() {
     echo
     local description=""
     if [ -s "${DESCRIPTION_FILE}" ]; then
-      description="$(cat "${DESCRIPTION_FILE}" 2>/dev/null)"
-      echo "${description}"
-      echo
+      description="$(LC_ALL=C tr -cd '\t\n -~' < "${DESCRIPTION_FILE}" \
+                    2>/dev/null || true)"
+      printf '%s\n\n' "${description}"
     fi
 }
 
@@ -1303,7 +1304,7 @@ menu() {
   echo
 
   if ! is_supported_action "${ACTION}" "${supported_actions}"; then
-    echo "Action [${ACTION}] is not supported."
+    echo "Action [${ACTION}] is not supported." | LC_ALL=C tr -cd '\n -~'
     echo "Please select a supported action from the menu."
     ACTION=
   fi
@@ -1555,7 +1556,7 @@ action_v() {
     echo
     echo "lsb-factory:"
     cat /mnt/stateful_partition/dev_image/etc/lsb-factory || true
-  ) 2>&1 | secure_less.sh
+  ) 2>&1 | LC_ALL=C tr -cd '\t\n -~' | secure_less.sh
 }
 
 # d = Debug info and logs.
