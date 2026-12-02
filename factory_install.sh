@@ -1179,12 +1179,7 @@ get_dlc_image_from_dlc_factory_cache() {
 verify_dlc_hash() {
   local release_rootfs_mount_point="$1"
   log "DLCs to be verified: ${CURRENT_DLC_IDS[*]}"
-  # `dlcverify` locates at stateful partition of the shim.
-  local stateful_dev mount_point
-  stateful_dev="$(get_usb_dev_stateful)"
-  mount_point="$(mktemp -d)"
-  mount -o ro "${stateful_dev}" "${mount_point}"
-  local dlcverify_bin="${mount_point}"/dev_image/bin/dlcverify
+  local dlcverify_bin="/usr/bin/dlcverify"
   for index in ${!CURRENT_DLC_IMG_PATHS[*]}; do
     local verify_ret
     verify_ret="$("${dlcverify_bin}" --id="${CURRENT_DLC_IDS[${index}]}" \
@@ -1197,8 +1192,6 @@ verify_dlc_hash() {
     fi
   done
   log "Verification succeeded!"
-  umount "${stateful_dev}"
-  rmdir "${mount_point}"
 }
 
 gbb_force_dev_mode() {
